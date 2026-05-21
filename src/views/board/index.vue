@@ -28,7 +28,11 @@
             <el-option label="李四" value="李四" />
             <el-option label="王五" value="王五" />
           </el-select>
-          <el-button class="!h-10 !rounded-2xl !bg-blue-600 !px-6 !font-semibold" type="primary">
+          <el-button
+            class="!h-10 !rounded-2xl !bg-blue-600 !px-6 !font-semibold"
+            type="primary"
+            @click="handleCreateTask"
+          >
             新建任务
           </el-button>
         </div>
@@ -112,7 +116,8 @@
             <article
               v-for="task in column.tasks"
               :key="task.id"
-              class="group rounded-[22px] border border-white bg-white p-4 text-left shadow-[0_14px_36px_rgba(32,70,115,0.1)] transition hover:-translate-y-1 hover:shadow-[0_20px_50px_rgba(32,70,115,0.18)]"
+              class="group cursor-pointer rounded-[22px] border border-white bg-white p-4 text-left shadow-[0_14px_36px_rgba(32,70,115,0.1)] transition hover:-translate-y-1 hover:shadow-[0_20px_50px_rgba(32,70,115,0.18)]"
+              @click="handleEditTask(task)"
             >
               <div class="flex items-start justify-between gap-3">
                 <h3 class="text-base font-black leading-6 text-slate-950">{{ task.title }}</h3>
@@ -142,14 +147,25 @@
         </article>
       </section>
     </section>
+
+    <TaskForm
+      v-model="taskFormVisible"
+      :task="currentTask"
+      @submit="handleSubmitTask"
+      @delete="handleDeleteTask"
+    />
   </div>
 </template>
 
 <script setup>
 import { computed, reactive, ref } from 'vue'
+import { ElMessage } from 'element-plus'
+import TaskForm from '../../components/TaskForm.vue'
 import { useTaskStore } from '../../store/modules/task'
 
 const taskStore = useTaskStore()
+const taskFormVisible = ref(false)
+const currentTask = ref(null)
 
 const filters = reactive({
   keyword: '',
@@ -223,4 +239,28 @@ const columns = computed(() =>
     tasks: taskStore.getTasksByStatus(column.key)
   }))
 )
+
+function handleCreateTask() {
+  currentTask.value = null
+  taskFormVisible.value = true
+}
+
+function handleEditTask(task) {
+  currentTask.value = { ...task, tags: [...(task.tags || [])] }
+  taskFormVisible.value = true
+}
+
+function handleSubmitTask(task) {
+  if (task.id) {
+    taskStore.updateTask(task)
+    ElMessage.success('任务已更新')
+  } else {
+    taskStore.addTask(task)
+    ElMessage.success('任务已创建')
+  }
+}
+
+function handleDeleteTask(id) {
+  taskStore.deleteTask(id)
+}
 </script>
