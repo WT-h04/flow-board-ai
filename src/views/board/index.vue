@@ -146,7 +146,10 @@
 </template>
 
 <script setup>
-import { reactive, ref } from 'vue'
+import { computed, reactive, ref } from 'vue'
+import { useTaskStore } from '../../store/modules/task'
+
+const taskStore = useTaskStore()
 
 const filters = reactive({
   keyword: '',
@@ -162,13 +165,45 @@ const aiPreview = [
   '接入拖拽后同步 status 与 sort'
 ]
 
-const metrics = [
-  { label: '总任务', value: 11, hint: '本周', badgeClass: 'bg-blue-50 text-blue-700' },
-  { label: '进行中', value: 3, hint: '推进中', badgeClass: 'bg-amber-50 text-amber-700' },
-  { label: '已完成', value: 4, hint: '36%', badgeClass: 'bg-emerald-50 text-emerald-700' },
-  { label: '高优先级', value: 3, hint: '优先处理', badgeClass: 'bg-rose-50 text-rose-700' },
-  { label: '完成率', value: '36%', hint: '稳定', badgeClass: 'bg-slate-100 text-slate-700' }
+const columnConfigs = [
+  { key: 'todo', title: '待处理', description: '等待拆解或排期' },
+  { key: 'doing', title: '进行中', description: '正在开发和验证' },
+  { key: 'review', title: '待验收', description: '等待检查和微调' },
+  { key: 'done', title: '已完成', description: '已经完成并归档' }
 ]
+
+const metrics = computed(() => [
+  {
+    label: '总任务',
+    value: taskStore.total,
+    hint: '本周',
+    badgeClass: 'bg-blue-50 text-blue-700'
+  },
+  {
+    label: '进行中',
+    value: taskStore.doingCount,
+    hint: '推进中',
+    badgeClass: 'bg-amber-50 text-amber-700'
+  },
+  {
+    label: '已完成',
+    value: taskStore.doneCount,
+    hint: `${taskStore.completionRate}%`,
+    badgeClass: 'bg-emerald-50 text-emerald-700'
+  },
+  {
+    label: '高优先级',
+    value: taskStore.highPriorityCount,
+    hint: '优先处理',
+    badgeClass: 'bg-rose-50 text-rose-700'
+  },
+  {
+    label: '完成率',
+    value: `${taskStore.completionRate}%`,
+    hint: '自动计算',
+    badgeClass: 'bg-slate-100 text-slate-700'
+  }
+])
 
 const priorityTextMap = {
   high: '高',
@@ -182,124 +217,10 @@ const priorityClassMap = {
   low: 'bg-emerald-50 text-emerald-700'
 }
 
-const columns = [
-  {
-    key: 'todo',
-    title: '待处理',
-    description: '等待拆解或排期',
-    tasks: [
-      {
-        id: 1,
-        title: '梳理 AI 任务拆解规则',
-        description: '定义需求输入后如何生成标题、优先级、标签和负责人。',
-        priority: 'high',
-        assignee: '张三',
-        dueDate: '05-23',
-        tags: ['AI', '规划']
-      },
-      {
-        id: 2,
-        title: '设计任务详情字段',
-        description: '确认标题、描述、状态、优先级、截止日期等字段结构。',
-        priority: 'medium',
-        assignee: '李四',
-        dueDate: '05-24',
-        tags: ['表单', '数据']
-      },
-      {
-        id: 3,
-        title: '准备 README 截图目录',
-        description: '预留项目展示截图位置，方便后续写简历和仓库说明。',
-        priority: 'low',
-        assignee: '王五',
-        dueDate: '05-26',
-        tags: ['文档']
-      }
-    ]
-  },
-  {
-    key: 'doing',
-    title: '进行中',
-    description: '正在开发和验证',
-    tasks: [
-      {
-        id: 4,
-        title: '搭建静态看板页面',
-        description: '完成顶部工具栏、AI 助手、统计卡片和四列看板。',
-        priority: 'high',
-        assignee: '张三',
-        dueDate: '05-21',
-        tags: ['Vue3', 'UI']
-      },
-      {
-        id: 5,
-        title: '规划 Pinia taskStore',
-        description: '设计 addTask、updateTask、deleteTask 和持久化方法。',
-        priority: 'medium',
-        assignee: '李四',
-        dueDate: '05-22',
-        tags: ['Pinia']
-      }
-    ]
-  },
-  {
-    key: 'review',
-    title: '待验收',
-    description: '等待检查和微调',
-    tasks: [
-      {
-        id: 6,
-        title: '确认协作工具视觉风格',
-        description: '避免后台表格感，保持宽松、轻量、任务流转导向。',
-        priority: 'medium',
-        assignee: '王五',
-        dueDate: '05-22',
-        tags: ['体验']
-      },
-      {
-        id: 7,
-        title: '验收任务卡片信息层级',
-        description: '检查标题、优先级、负责人、截止日期是否清晰可读。',
-        priority: 'low',
-        assignee: '张三',
-        dueDate: '05-23',
-        tags: ['验收']
-      }
-    ]
-  },
-  {
-    key: 'done',
-    title: '已完成',
-    description: '已经完成并归档',
-    tasks: [
-      {
-        id: 8,
-        title: '确定项目边界',
-        description: '明确不做登录、后端、权限和多人实时协作。',
-        priority: 'high',
-        assignee: '李四',
-        dueDate: '05-20',
-        tags: ['范围']
-      },
-      {
-        id: 9,
-        title: '确定技术栈',
-        description: '选定 Vue3、Vite、Element Plus、SortableJS 和 localStorage。',
-        priority: 'medium',
-        assignee: '王五',
-        dueDate: '05-20',
-        tags: ['技术栈']
-      },
-      {
-        id: 10,
-        title: '初始化项目仓库',
-        description: '完成基础项目创建和依赖安装。',
-        priority: 'low',
-        assignee: '张三',
-        dueDate: '05-21',
-        tags: ['Git']
-      }
-    ]
-  }
-]
+const columns = computed(() =>
+  columnConfigs.map((column) => ({
+    ...column,
+    tasks: taskStore.getTasksByStatus(column.key)
+  }))
+)
 </script>
