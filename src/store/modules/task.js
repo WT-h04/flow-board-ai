@@ -128,6 +128,10 @@ export const useTaskStore = defineStore('task', () => {
     setStorage(STORAGE_KEY, tasks.value)
   }
 
+  function getTaskById(id) {
+    return tasks.value.find((task) => String(task.id) === String(id))
+  }
+
   function getTasksByStatus(status) {
     return tasks.value
       .filter((task) => task.status === status)
@@ -159,6 +163,43 @@ export const useTaskStore = defineStore('task', () => {
     saveTasks()
   }
 
+  function normalizeColumnSort(status) {
+    getTasksByStatus(status).forEach((task, index) => {
+      task.sort = index + 1
+    })
+  }
+
+  function moveTask(taskId, nextStatus, orderedIds = []) {
+    const targetTask = getTaskById(taskId)
+    if (!targetTask) return
+
+    targetTask.status = nextStatus
+
+    if (orderedIds.length === 0) {
+      orderedIds = getTasksByStatus(nextStatus).map((t) => String(t.id))
+    }
+
+    const idToString = new Set(orderedIds.map(String))
+
+    orderedIds.forEach((id, index) => {
+      const task = getTaskById(id)
+      if (task) {
+        task.status = nextStatus
+        task.sort = index + 1
+      }
+    })
+
+    ;['todo', 'doing', 'review', 'done'].forEach((status) => {
+      getTasksByStatus(status).forEach((task, index) => {
+        if (!idToString.has(String(task.id))) {
+          task.sort = orderedIds.length + index + 1
+        }
+      })
+    })
+
+    saveTasks()
+  }
+
   return {
     tasks,
     total,
@@ -166,9 +207,11 @@ export const useTaskStore = defineStore('task', () => {
     doneCount,
     highPriorityCount,
     completionRate,
+    getTaskById,
     getTasksByStatus,
     addTask,
     updateTask,
-    deleteTask
+    deleteTask,
+    moveTask
   }
 })
