@@ -102,43 +102,75 @@ const columnConfigs = [
   { key: 'done', title: '已完成', description: '已经完成并归档' }
 ]
 
-const metrics = computed(() => [
-  {
-    label: '总任务',
-    value: taskStore.total,
-    hint: '本周',
-    badgeClass: 'bg-blue-50 text-blue-700'
-  },
-  {
-    label: '进行中',
-    value: taskStore.doingCount,
-    hint: '推进中',
-    badgeClass: 'bg-amber-50 text-amber-700'
-  },
-  {
-    label: '已完成',
-    value: taskStore.doneCount,
-    hint: `${taskStore.completionRate}%`,
-    badgeClass: 'bg-emerald-50 text-emerald-700'
-  },
-  {
-    label: '高优先级',
-    value: taskStore.highPriorityCount,
-    hint: '优先处理',
-    badgeClass: 'bg-rose-50 text-rose-700'
-  },
-  {
-    label: '完成率',
-    value: `${taskStore.completionRate}%`,
-    hint: '自动计算',
-    badgeClass: 'bg-slate-100 text-slate-700'
-  }
-])
+// 核心筛选逻辑
+const filteredTasks = computed(() => {
+  return taskStore.tasks.filter((task) => {
+    // 关键词匹配（标题、描述、标签）
+    const matchKeyword =
+      !filters.keyword ||
+      task.title.toLowerCase().includes(filters.keyword.toLowerCase()) ||
+      task.description?.toLowerCase().includes(filters.keyword.toLowerCase()) ||
+      task.tags?.some((tag) => tag.toLowerCase().includes(filters.keyword.toLowerCase()))
 
+    // 优先级匹配
+    const matchPriority = !filters.priority || task.priority === filters.priority
+
+    // 负责人匹配
+    const matchAssignee = !filters.assignee || task.assignee === filters.assignee
+
+    return matchKeyword && matchPriority && matchAssignee
+  })
+})
+
+// 统计卡片数据（基于筛选后的任务）
+const metrics = computed(() => {
+  const total = filteredTasks.value.length
+  const doing = filteredTasks.value.filter((t) => t.status === 'doing').length
+  const done = filteredTasks.value.filter((t) => t.status === 'done').length
+  const highPriority = filteredTasks.value.filter((t) => t.priority === 'high').length
+  const completionRate = total > 0 ? Math.round((done / total) * 100) : 0
+
+  return [
+    {
+      label: '总任务',
+      value: total,
+      hint: '筛选后',
+      badgeClass: 'bg-blue-50 text-blue-700'
+    },
+    {
+      label: '进行中',
+      value: doing,
+      hint: '推进中',
+      badgeClass: 'bg-amber-50 text-amber-700'
+    },
+    {
+      label: '已完成',
+      value: done,
+      hint: `${completionRate}%`,
+      badgeClass: 'bg-emerald-50 text-emerald-700'
+    },
+    {
+      label: '高优先级',
+      value: highPriority,
+      hint: '优先处理',
+      badgeClass: 'bg-rose-50 text-rose-700'
+    },
+    {
+      label: '完成率',
+      value: `${completionRate}%`,
+      hint: '自动计算',
+      badgeClass: 'bg-slate-100 text-slate-700'
+    }
+  ]
+})
+
+// 四列看板（基于筛选后的任务）
 const columns = computed(() =>
   columnConfigs.map((column) => ({
     ...column,
-    tasks: taskStore.getTasksByStatus(column.key)
+    tasks: filteredTasks.value
+      .filter((task) => task.status === column.key)
+      .sort((a, b) => a.sort - b.sort)
   }))
 )
 

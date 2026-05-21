@@ -19,43 +19,49 @@
       @dragover.prevent
       @drop="handleNativeDropOnColumn"
     >
-      <article
-        v-for="task in tasks"
-        :key="task.id"
-        :data-id="String(task.id)"
-        data-task-card
-        draggable="true"
-        class="group cursor-grab select-none rounded-[22px] border border-white bg-white p-4 text-left shadow-[0_14px_36px_rgba(32,70,115,0.1)] transition hover:-translate-y-1 hover:shadow-[0_20px_50px_rgba(32,70,115,0.18)] active:cursor-grabbing"
-        @click="handleCardClick(task)"
-        @dragstart="handleNativeDragStart(task, $event)"
-        @dragend="handleNativeDragEnd"
-        @dragover.prevent
-        @drop.stop.prevent="handleNativeDropOnTask(task, $event)"
-      >
-        <div class="flex items-start justify-between gap-3">
-          <h3 class="text-base font-black leading-6 text-slate-950">{{ task.title }}</h3>
-          <span
-            class="rounded-full px-3 py-1 text-xs font-bold"
-            :class="priorityClassMap[task.priority]"
-          >
-            {{ priorityTextMap[task.priority] }}
-          </span>
-        </div>
-        <p class="mt-3 text-sm leading-6 text-slate-500">{{ task.description }}</p>
-        <div class="mt-4 flex flex-wrap gap-2">
-          <span
-            v-for="tag in task.tags"
-            :key="tag"
-            class="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600"
-          >
-            {{ tag }}
-          </span>
-        </div>
-        <div class="mt-5 flex items-center justify-between border-t border-slate-100 pt-4 text-sm">
-          <span class="font-semibold text-slate-700">{{ task.assignee }}</span>
-          <span class="text-slate-400">{{ task.dueDate }}</span>
-        </div>
-      </article>
+      <template v-if="tasks.length > 0">
+        <article
+          v-for="task in tasks"
+          :key="task.id"
+          :data-id="String(task.id)"
+          data-task-card
+          draggable="true"
+          class="group cursor-grab select-none rounded-[22px] border border-white bg-white p-4 text-left shadow-[0_14px_36px_rgba(32,70,115,0.1)] transition hover:-translate-y-1 hover:shadow-[0_20px_50px_rgba(32,70,115,0.18)] active:cursor-grabbing"
+          @click="handleCardClick(task)"
+          @dragstart="handleNativeDragStart(task, $event)"
+          @dragend="handleNativeDragEnd"
+          @dragover.prevent
+          @drop.stop.prevent="handleNativeDropOnTask(task, $event)"
+        >
+          <div class="flex items-start justify-between gap-3">
+            <h3 class="text-base font-black leading-6 text-slate-950">{{ task.title }}</h3>
+            <span
+              class="rounded-full px-3 py-1 text-xs font-bold"
+              :class="priorityClassMap[task.priority]"
+            >
+              {{ priorityTextMap[task.priority] }}
+            </span>
+          </div>
+          <p class="mt-3 text-sm leading-6 text-slate-500">{{ task.description }}</p>
+          <div class="mt-4 flex flex-wrap gap-2">
+            <span
+              v-for="tag in task.tags"
+              :key="tag"
+              class="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600"
+            >
+              {{ tag }}
+            </span>
+          </div>
+          <div class="mt-5 flex items-center justify-between border-t border-slate-100 pt-4 text-sm">
+            <span class="font-semibold text-slate-700">{{ task.assignee }}</span>
+            <span class="text-slate-400">{{ task.dueDate }}</span>
+          </div>
+        </article>
+      </template>
+
+      <div v-else class="flex items-center justify-center py-12">
+        <p class="text-sm text-slate-400">暂无任务</p>
+      </div>
     </div>
   </article>
 </template>
