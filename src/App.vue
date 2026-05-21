@@ -1,7 +1,9 @@
-<script setup>
-import HelloWorld from './components/HelloWorld.vue'
-</script>
-
 <template>
-  <HelloWorld />
+  <main>
+    <BoardPage />
+  </main>
 </template>
+
+<script setup>
+import BoardPage from './views/board/index.vue'
+</script>
