@@ -3,6 +3,9 @@ import { computed, ref } from 'vue'
 import { getStorage, setStorage } from '../../utils/storage'
 
 const STORAGE_KEY = 'flowboard_tasks'
+const VALID_STATUSES = ['todo', 'doing', 'review', 'done']
+const VALID_PRIORITIES = ['high', 'medium', 'low']
+let taskIdSeed = Date.now()
 
 const defaultTasks = [
   {
@@ -83,13 +86,18 @@ function createTimeText() {
   return new Date().toLocaleString('zh-CN', { hour12: false })
 }
 
+function createTaskId() {
+  taskIdSeed += 1
+  return taskIdSeed
+}
+
 function normalizeTask(task) {
   return {
-    id: task.id || Date.now(),
+    id: task.id || createTaskId(),
     title: task.title || '未命名任务',
     description: task.description || '',
-    status: task.status || 'todo',
-    priority: task.priority || 'medium',
+    status: VALID_STATUSES.includes(task.status) ? task.status : 'todo',
+    priority: VALID_PRIORITIES.includes(task.priority) ? task.priority : 'medium',
     assignee: task.assignee || '未分配',
     tags: Array.isArray(task.tags) ? task.tags : [],
     dueDate: task.dueDate || '',
@@ -98,14 +106,36 @@ function normalizeTask(task) {
   }
 }
 
+function normalizeTaskList(taskList) {
+  const usedIds = new Set()
+
+  return taskList.map((task, index) => {
+    let id = task?.id
+
+    if (!id || usedIds.has(String(id))) {
+      id = createTaskId()
+    }
+
+    usedIds.add(String(id))
+
+    return normalizeTask({
+      ...task,
+      id,
+      sort: Number.isFinite(task?.sort) ? task.sort : index + 1
+    })
+  })
+}
+
 function loadInitialTasks() {
   const storedTasks = getStorage(STORAGE_KEY, null)
 
   if (Array.isArray(storedTasks)) {
-    return storedTasks.map(normalizeTask)
+    const normalizedTasks = normalizeTaskList(storedTasks)
+    setStorage(STORAGE_KEY, normalizedTasks)
+    return normalizedTasks
   }
 
-  const initialTasks = defaultTasks.map(normalizeTask)
+  const initialTasks = normalizeTaskList(defaultTasks)
   setStorage(STORAGE_KEY, initialTasks)
   return initialTasks
 }
@@ -142,7 +172,7 @@ export const useTaskStore = defineStore('task', () => {
     const sameStatusTasks = getTasksByStatus(task.status || 'todo')
     const newTask = normalizeTask({
       ...task,
-      id: Date.now(),
+      id: createTaskId(),
       createTime: createTimeText(),
       sort: sameStatusTasks.length + 1
     })
@@ -173,13 +203,12 @@ export const useTaskStore = defineStore('task', () => {
     const targetTask = getTaskById(taskId)
     if (!targetTask) return
 
+    const previousStatus = targetTask.status
     targetTask.status = nextStatus
 
     if (orderedIds.length === 0) {
       orderedIds = getTasksByStatus(nextStatus).map((t) => String(t.id))
     }
-
-    const idToString = new Set(orderedIds.map(String))
 
     orderedIds.forEach((id, index) => {
       const task = getTaskById(id)
@@ -189,14 +218,40 @@ export const useTaskStore = defineStore('task', () => {
       }
     })
 
-    ;['todo', 'doing', 'review', 'done'].forEach((status) => {
-      getTasksByStatus(status).forEach((task, index) => {
-        if (!idToString.has(String(task.id))) {
-          task.sort = orderedIds.length + index + 1
-        }
-      })
-    })
+    if (previousStatus !== nextStatus) {
+      normalizeColumnSort(previousStatus)
+    }
 
+    saveTasks()
+  }
+
+  function exportTasks() {
+    return tasks.value.map((task) => ({ ...task, tags: [...(task.tags || [])] }))
+  }
+
+  function importTasks(nextTasks) {
+    if (!Array.isArray(nextTasks)) {
+      throw new Error('导入数据必须是任务数组')
+    }
+
+    const validTasks = nextTasks
+      .filter((task) => task && typeof task.title === 'string' && task.title.trim())
+      .map((task) => ({
+          ...task,
+          title: task.title.trim()
+      }))
+
+    if (validTasks.length === 0) {
+      throw new Error('导入数据中没有有效任务')
+    }
+
+    tasks.value = normalizeTaskList(validTasks)
+    ;VALID_STATUSES.forEach(normalizeColumnSort)
+    saveTasks()
+  }
+
+  function resetTasks() {
+    tasks.value = normalizeTaskList(defaultTasks)
     saveTasks()
   }
 
@@ -212,6 +267,10 @@ export const useTaskStore = defineStore('task', () => {
     addTask,
     updateTask,
     deleteTask,
-    moveTask
+    normalizeColumnSort,
+    moveTask,
+    exportTasks,
+    importTasks,
+    resetTasks
   }
 })

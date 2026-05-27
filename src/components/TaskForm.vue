@@ -84,6 +84,13 @@
           value-format="YYYY-MM-DD"
           placeholder="请选择截止日期"
         />
+        <p
+          v-if="dueDateNotice.text"
+          class="mt-2 text-xs font-semibold"
+          :class="dueDateNotice.className"
+        >
+          {{ dueDateNotice.text }}
+        </p>
       </el-form-item>
     </el-form>
 
@@ -146,6 +153,59 @@ const rules = {
   status: [{ required: true, message: '请选择状态', trigger: 'change' }],
   priority: [{ required: true, message: '请选择优先级', trigger: 'change' }],
   assignee: [{ required: true, message: '请选择或输入负责人', trigger: 'change' }]
+}
+
+const dueDateNotice = computed(() => {
+  if (!formData.dueDate || formData.status === 'done') {
+    return {
+      text: '',
+      className: ''
+    }
+  }
+
+  const distance = getDateDistance(formData.dueDate)
+
+  if (distance < 0) {
+    return {
+      text: '该任务已逾期，请尽快处理或调整截止日期',
+      className: 'text-rose-600'
+    }
+  }
+
+  if (distance === 0) {
+    return {
+      text: '该任务今日到期，请优先确认处理进度',
+      className: 'text-amber-600'
+    }
+  }
+
+  if (distance <= 3) {
+    return {
+      text: `该任务将在 ${distance} 天后到期，请提前安排处理`,
+      className: 'text-orange-600'
+    }
+  }
+
+  return {
+    text: '',
+    className: ''
+  }
+})
+
+function getTodayText() {
+  const now = new Date()
+  const year = now.getFullYear()
+  const month = String(now.getMonth() + 1).padStart(2, '0')
+  const day = String(now.getDate()).padStart(2, '0')
+
+  return `${year}-${month}-${day}`
+}
+
+function getDateDistance(dateText) {
+  const targetDate = new Date(`${dateText}T00:00:00`)
+  const today = new Date(`${getTodayText()}T00:00:00`)
+
+  return Math.round((targetDate.getTime() - today.getTime()) / 86400000)
 }
 
 function resetForm() {

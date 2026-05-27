@@ -17,7 +17,12 @@
         </div>
 
         <div class="grid gap-3 md:grid-cols-[minmax(220px,1fr)_160px_160px_auto] xl:min-w-[760px]">
-          <el-input v-model="filters.keyword" size="large" placeholder="搜索任务、标签或负责人" clearable />
+          <el-input
+            v-model="filters.keyword"
+            size="large"
+            placeholder="搜索任务、标签或负责人"
+            clearable
+          />
           <el-select v-model="filters.priority" size="large" placeholder="优先级" clearable>
             <el-option label="高优先级" value="high" />
             <el-option label="中优先级" value="medium" />
@@ -35,6 +40,7 @@
           >
             新建任务
           </el-button>
+          <DataActions class="md:col-span-4 md:justify-end" />
         </div>
       </header>
 
@@ -54,6 +60,17 @@
             </span>
           </div>
         </article>
+      </section>
+
+      <section
+        v-if="isFilterEmpty"
+        class="rounded-[24px] border border-dashed border-blue-200 bg-white/72 px-6 py-8 text-center shadow-[0_18px_50px_rgba(32,70,115,0.08)] backdrop-blur"
+      >
+        <h2 class="text-lg font-black text-slate-950">当前筛选条件下没有匹配任务</h2>
+        <p class="mt-2 text-sm text-slate-500">可以调整关键词、优先级或负责人后再试</p>
+        <el-button class="mt-5 !rounded-2xl !px-5" type="primary" plain @click="clearFilters">
+          清空筛选
+        </el-button>
       </section>
 
       <section class="grid gap-5 xl:grid-cols-4">
@@ -83,6 +100,7 @@ import { ElMessage } from 'element-plus'
 import BoardColumn from '../../components/BoardColumn.vue'
 import TaskForm from '../../components/TaskForm.vue'
 import AiTaskPanel from '../../components/AiTaskPanel.vue'
+import DataActions from '../../components/DataActions.vue'
 import { useTaskStore } from '../../store/modules/task'
 
 const taskStore = useTaskStore()
@@ -102,27 +120,29 @@ const columnConfigs = [
   { key: 'done', title: '已完成', description: '已经完成并归档' }
 ]
 
-// 核心筛选逻辑
 const filteredTasks = computed(() => {
   return taskStore.tasks.filter((task) => {
-    // 关键词匹配（标题、描述、标签）
+    const keyword = filters.keyword.toLowerCase()
     const matchKeyword =
-      !filters.keyword ||
-      task.title.toLowerCase().includes(filters.keyword.toLowerCase()) ||
-      task.description?.toLowerCase().includes(filters.keyword.toLowerCase()) ||
-      task.tags?.some((tag) => tag.toLowerCase().includes(filters.keyword.toLowerCase()))
+      !keyword ||
+      task.title.toLowerCase().includes(keyword) ||
+      task.description?.toLowerCase().includes(keyword) ||
+      task.assignee?.toLowerCase().includes(keyword) ||
+      task.tags?.some((tag) => tag.toLowerCase().includes(keyword))
 
-    // 优先级匹配
     const matchPriority = !filters.priority || task.priority === filters.priority
-
-    // 负责人匹配
     const matchAssignee = !filters.assignee || task.assignee === filters.assignee
 
     return matchKeyword && matchPriority && matchAssignee
   })
 })
 
-// 统计卡片数据（基于筛选后的任务）
+const hasActiveFilters = computed(() =>
+  Boolean(filters.keyword.trim() || filters.priority || filters.assignee)
+)
+
+const isFilterEmpty = computed(() => hasActiveFilters.value && filteredTasks.value.length === 0)
+
 const metrics = computed(() => {
   const total = filteredTasks.value.length
   const doing = filteredTasks.value.filter((t) => t.status === 'doing').length
@@ -164,7 +184,6 @@ const metrics = computed(() => {
   ]
 })
 
-// 四列看板（基于筛选后的任务）
 const columns = computed(() =>
   columnConfigs.map((column) => ({
     ...column,
@@ -200,5 +219,11 @@ function handleDeleteTask(id) {
 
 function handleMoveTask({ taskId, nextStatus, orderedIds }) {
   taskStore.moveTask(taskId, nextStatus, orderedIds)
+}
+
+function clearFilters() {
+  filters.keyword = ''
+  filters.priority = ''
+  filters.assignee = ''
 }
 </script>
